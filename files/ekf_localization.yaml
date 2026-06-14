@@ -1,0 +1,105 @@
+# ============================================================
+# Deliverable 1: EKF State Estimation Configuration
+# Package: robot_localization (ekf_localization_node)
+# Purpose: Fuse Wheel Odometry + IMU into smooth odom/filtered
+# ============================================================
+
+ekf_filter_node:
+  ros__parameters:
+
+    # --- Coordinate Frames (TF2 Transform Tree) ---
+    # map -> odom : handled by SLAM (Gmapping)
+    # odom -> base_link : handled by this EKF node
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom          # EKF operates in the odom frame
+
+    # --- Sensor Input 1: Wheel Odometry ---
+    # Topic: /odom  (nav_msgs/Odometry)
+    # Published by the robot's wheel encoder driver
+    odom0: /odom
+    odom0_config: [
+      # X,    Y,     Z,
+      true,  true,  false,
+      # roll, pitch, yaw,
+      false, false, true,
+      # vX,   vY,    vZ,
+      true,  false, false,
+      # vroll,vpitch,vyaw,
+      false, false, true,
+      # aX,   aY,    aZ
+      false, false, false
+    ]
+    odom0_differential: false   # Use absolute pose, not incremental
+    odom0_relative: false
+    odom0_queue_size: 10
+
+    # --- Sensor Input 2: IMU ---
+    # Topic: /imu/data  (sensor_msgs/Imu)
+    # Published by the simulated IMU in Gazebo
+    imu0: /imu/data
+    imu0_config: [
+      # X,    Y,     Z,
+      false, false, false,
+      # roll, pitch, yaw,
+      false, false, true,
+      # vX,   vY,    vZ,
+      false, false, false,
+      # vroll,vpitch,vyaw,
+      false, false, true,
+      # aX,   aY,    aZ
+      true,  false, false
+    ]
+    imu0_differential: false
+    imu0_relative: false
+    imu0_remove_gravitational_acceleration: true
+    imu0_queue_size: 10
+
+    # --- EKF Process Noise Tuning ---
+    # 15-element diagonal of the process noise covariance matrix Q
+    # Order: x, y, z, roll, pitch, yaw, vx, vy, vz, vroll, vpitch, vyaw, ax, ay, az
+    process_noise_covariance: [
+      0.05,  0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.05,  0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.06,  0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.03, 0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.03, 0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.06,  0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.025, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.025,0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.04, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.01, 0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.01, 0.0,  0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.02, 0.0,  0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.01, 0.0,  0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.01, 0.0,
+      0.0,   0.0,   0.0,   0.0,  0.0,  0.0,   0.0,   0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.015
+    ]
+
+    # --- Initial Estimate Covariance ---
+    initial_estimate_covariance: [
+      1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,  0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9, 0.0,
+      0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  1e-9
+    ]
+
+    # --- Output ---
+    # Publishes smooth fused state to /odometry/filtered
+    frequency: 30.0            # Hz — run the filter at 30 Hz
+    sensor_timeout: 0.1        # seconds before declaring sensor lost
+    two_d_mode: true           # Ground robot — ignore Z, roll, pitch
+    publish_tf: true           # Broadcast odom -> base_link transform
+    print_diagnostics: true
